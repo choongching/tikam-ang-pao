@@ -1,0 +1,19 @@
+{
+  "name": "tikam-ang-pao",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build && node inline.mjs",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  },
+  "version": "1.0.0",
+  "description": "A Chinese New Year shell game with three 3D red packets. Follow the RM1, pick one packet, one try.",
+  "license": "MIT"
+}
