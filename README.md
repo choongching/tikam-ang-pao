@@ -8,6 +8,8 @@ Find it and the RM1 floats up to you and drops onto the packet. Pick wrong and o
 
 Everything on screen is drawn in the browser: the packets, the gold goat print, the paper, the note and the light. There is no game engine and no image files for the packets, just three.js and canvas.
 
+**[Play it here](https://choongching.github.io/tikam-ang-pao/)** (works on phones too)
+
 **Contents:** [How to play](#how-to-play) · [The idea](#the-idea) · [A round, step by step](#a-round-step-by-step) · [The motion](#the-motion) · [The scribbles](#the-scribbles) · [The crumple](#the-crumple) · [The look](#the-look) · [Decisions along the way](#decisions-along-the-way) · [Performance](#performance) · [Run it yourself](#run-it-yourself)
 
 ## How to play
