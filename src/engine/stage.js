@@ -44,7 +44,9 @@ export const SUN_SHADOW = { near: 30, far: 140, fov: 1.24, k: 0.11, minCm: 0.012
         float fi = float( i ) + 0.5;
         vec2 o = spR * vec2( cos( fi * 2.3999632 ), sin( fi * 2.3999632 ) ) * sqrt( fi / ${NB}.0 ) * sUV;
         float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o ) );
-        if ( d < shadowCoord.z + clamp( dot( o, spDz ), - 0.004, 0.004 ) ) { bSum += SS_LIN( d ); bN += 1.0; }
+        // the receiver's own surface, tilted toward or away from the light, is not a blocker: compare against the
+        // plane it lies in (wide enough for a packet tipped on its edge), and only count what is clearly above it
+        if ( d < shadowCoord.z + clamp( dot( o, spDz ), - 0.015, 0.015 ) && SS_LIN( d ) < zR - 0.03 ) { bSum += SS_LIN( d ); bN += 1.0; }
       }
       if ( bN < 0.5 ) {
         shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );
@@ -56,7 +58,7 @@ export const SUN_SHADOW = { near: 30, far: 140, fov: 1.24, k: 0.11, minCm: 0.012
         for ( int i = 0; i < ${NF}; i ++ ) {
           float fi = float( i ) + 0.5;
           vec2 o = spR * vec2( cos( fi * 2.3999632 ), sin( fi * 2.3999632 ) ) * sqrt( fi / ${NF}.0 ) * rUV;
-          shadow += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z + clamp( dot( o, spDz ), - 0.004, 0.004 ) );
+          shadow += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z + clamp( dot( o, spDz ), - 0.015, 0.015 ) );
         }
         shadow *= ( 1.0 / ${NF}.0 );
       }
@@ -274,7 +276,9 @@ export class Body {
   apply() {
     const fz = this.flipAxis === 'z', flipUp = Math.abs(Math.sin(this.f)) * (fz ? this.w : this.d) / 2;
     const tiltUp = Math.abs(Math.sin(this.tx)) * this.d / 2 + Math.abs(Math.sin(this.tz)) * this.w / 2;
-    const y = this.y + this.t / 2 + flipUp + (this.y - this.rest < 0.3 ? tiltUp : 0);
+    // tipped, its low edge drops by tiltUp: near the table the whole thing rides up by that much, and however high
+    // it is, the low corner is never let through the table (or it would be cut off by it)
+    const y = Math.max(this.y + this.t / 2 + flipUp + (this.y - this.rest < 0.3 ? tiltUp : 0), this.rest + this.t / 2 + flipUp + tiltUp);
     this.root.position.set(this.p.x, y, this.p.y);
     const lifted = COARSE ? clamp((this.y - this.rest) / Math.max(0.5, this.lift)) : 0;
     if (COARSE) this.root.scale.setScalar(1 + 0.06 * lifted); // on phones a lifted object grows a little, so the finger doesn't hide it

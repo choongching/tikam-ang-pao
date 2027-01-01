@@ -10,8 +10,8 @@
 //    weaker, because there the sun is most of the light and the room's share is small.
 // 2. Contact: the tight dark seam where the paper sits a millimetre or two off the table, gone once it lifts.
 //
-// The shade multiplies what is underneath, so a red table goes a deeper red, not grey. When the packet is up in
-// the air the shade is drawn a few millimetres up, above the other packets, so it falls across them too.
+// The shade multiplies what is underneath, so a red table goes a deeper red, not grey. It is drawn on the table
+// only; where one packet is over another, the sun's shadow does the work.
 import * as THREE from 'three';
 import { warp } from '../packet/body.js';
 
@@ -89,11 +89,10 @@ export function makePacketShadow(stage, w, d) {
       sunDir.subVectors(spot.position, spot.target.position).normalize();
       skyDir.set(sunDir.x * 0.28, 1, sunDir.z * 0.28).normalize();
       root.updateMatrixWorld(true);
-      let hmin = 1e9;
-      for (let i = 0; i < N; i++) { pts[i].copy(local[i]).applyMatrix4(root.matrixWorld); hmin = Math.min(hmin, pts[i].y); }
-      // up in the air, the shadow is drawn just above the packets lying on the table, so it falls over them too
-      // (always below this packet's own lowest edge)
-      const base = THREE.MathUtils.clamp((hmin - 0.2) * 1.2, 0.003, 0.4);
+      for (let i = 0; i < N; i++) pts[i].copy(local[i]).applyMatrix4(root.matrixWorld);
+      // drawn on the table itself, always: raised above the other packets it would cut across any packet tipped
+      // through it with a hard line. Shade falling on other packets comes from the sun's shadow instead.
+      const base = 0.003;
       m.uniforms.baseY.value = base; o.position.y = base;
       // the plane covers the outline as the room's light pushes it, plus room for the softest edges
       lo.set(1e9, 1e9); hi.set(-1e9, -1e9);
