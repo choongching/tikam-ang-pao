@@ -464,11 +464,12 @@ async function start() {
   stage.cv.addEventListener('click', (e) => { if (G.phase === 'done' && e.pointerType === 'mouse') again(); });
   {
     const f = (LT.spot = new THREE.SpotLight(0xfff3e2, 0, 0, 0.24, 1, 0));
-    f.castShadow = true; f.shadow.mapSize.set(1024, 1024); f.shadow.radius = 6; f.shadow.blurSamples = 10; f.shadow.bias = -6e-4; f.shadow.normalBias = 0.05;
-    f.shadow.camera.near = 20; f.shadow.camera.far = 120;
+    // the hover light is a soft accent from nearly overhead: it throws no shadow of its own, so every shadow on the
+    // table comes from the one sun, and they all agree
+    f.castShadow = false;
     stage.scene.add(f, f.target);
-    // shadows in a sunlit room are never black: the room's bounce light fills them in, and a lifted packet's shadow has soft edges
-    stage.spot.shadow.intensity = 0.62; stage.spot.shadow.radius = 8; f.shadow.intensity = 0.5;
+    // in shadow the sun is gone, but the room's light (sky, bounce off the red table) still fills it in, so it is never black
+    stage.spot.shadow.intensity = 0.92;
     LT.hemi = stage.scene.children.find((o) => o.isHemisphereLight); LT.sun = stage.spot.intensity; LT.hemiI = LT.hemi ? LT.hemi.intensity : 0;
   }
   // warm-up: draw everything that will ever be on screen once, before play, so every shader (and its shadow
@@ -481,7 +482,7 @@ async function start() {
     stage.scene.add(n, sc);
     newRest(); G.packets.forEach((P, i) => { put(P.b, { ...restPose(i), y: 0, a: 0, f: 0, tx: 0, tz: 0 }); P.b.apply(); P.root.visible = true; P.shadow(); });
     glow.visible = true; glow.position.set(stage.cx, 2, stage.cz); glow.scale.setScalar(4);
-    const f = LT.spot; f.intensity = 0.01; f.position.set(stage.cx - 5, 48, stage.cz + 9); f.target.position.set(stage.cx, 0, stage.cz); f.target.updateMatrixWorld(); // aim the hover light, so its shadow pass sees them
+    const f = LT.spot; f.intensity = 0.01; f.position.set(stage.cx - 5, 48, stage.cz + 9); f.target.position.set(stage.cx, 0, stage.cz); f.target.updateMatrixWorld(); // aim the hover light
     stage.render(); // flat scrap, note, packets, flash (through the stage, which sets up its materials as in play)
     // and once tucked half out of a packet, as it is when it slides out on a miss (its shadow is built differently there)
     const P1 = G.packets[1]; P1.inside.add(sc); sc.position.set(0, Y_IN, -D / 2 - SL / 4); sc.quaternion.identity(); sc.userData.reshape();

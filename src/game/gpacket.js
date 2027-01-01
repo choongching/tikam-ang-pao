@@ -35,11 +35,9 @@ export function makeGamePacket(stage, id) {
   const S = shared();
   const root = new THREE.Group();
   const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; root.add(o); return o; };
-  // the body throws no shadow map shadow of its own: its shadow on the table is drawn from its outline (shadows.js),
-  // which stays crisp where it touches and soft where it's high. The flap still casts one when it stands open.
-  mesh(S.fg, S.frontMat, false); mesh(S.fg, S.insideMat, false);
-  mesh(S.bg, S.backMat, false); mesh(S.bg, S.insideMat, false);
-  mesh(S.rim, S.rimMat, false);
+  mesh(S.fg, S.frontMat); mesh(S.fg, S.insideMat);
+  mesh(S.bg, S.backMat); mesh(S.bg, S.insideMat);
+  mesh(S.rim, S.rimMat);
 
   const b = new Body(stage, root, { w: W, d: D, t: T, lift: 1.6, flipAxis: 'z', shadow: false });
   const SHD = makePacketShadow(stage, W, D);

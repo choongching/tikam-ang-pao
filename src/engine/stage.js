@@ -14,29 +14,52 @@ float triNoise( vec2 p ) { return rand( p ) + rand( p + vec2( 17.13, 5.71 ) ) - 
 vec3 dithering( vec3 color ) { return color + triNoise( gl_FragCoord.xy ) / 255.0; }
 #endif
 `;
-// 2. Softer PCF shadows: 16 taps on a rotated spiral (Vogel disk) with a receiver-plane
-//    depth bias, so a wide blur doesn't make thin objects shadow themselves.
+// 2. Soft shadows that get softer with distance (PCSS, "percentage-closer soft shadows"), for the sun light. A real
+//    light isn't a single point, so a shadow is crisp right where an object meets the surface and blurs the further
+//    it falls. For each point: look around it in the shadow map for whatever blocks the light, see how far above
+//    the point that blocker is, and blur the shadow by that much. The blur is done with a rotated spiral of taps
+//    and a receiver-plane depth bias, so a wide blur doesn't make thin paper shadow itself.
+//    SUN_SHADOW describes the sun's shadow camera (see applySunlight), so distances here come out in cm.
+export const SUN_SHADOW = { near: 30, far: 140, fov: 1.24, k: 0.11, minCm: 0.012, searchCm: 0.7 };
 {
   const src = THREE.ShaderChunk.shadowmap_pars_fragment;
   const a = src.indexOf('#if defined( SHADOWMAP_TYPE_PCF )');
   const b = src.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a);
   const usesSize = src.slice(a, b).includes('shadowMapSize');
-  if (a > 0 && b > a && usesSize && src.slice(a, b).includes('texture2DCompare')) {
+  const S = SUN_SHADOW, f = (v) => v.toFixed(5), NB = SMALL ? 10 : 16, NF = SMALL ? 14 : 24;
+  if (a > 0 && b > a && usesSize && src.slice(a, b).includes('texture2DCompare') && src.includes('unpackRGBAToDepth')) {
     THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
       vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+      #define SS_LIN( d ) ( ${f(S.near * S.far)} / ( ${f(S.far)} - ( d ) * ${f(S.far - S.near)} ) )
+      float zR = SS_LIN( shadowCoord.z );
+      float uvPerCm = 1.0 / ( 2.0 * zR * ${f(Math.tan(S.fov / 2))} );
       float spA = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
       mat2 spR = mat2( cos( spA ), sin( spA ), - sin( spA ), cos( spA ) );
-      vec2 spK = texelSize * shadowRadius * 1.2;
       vec3 spDx = dFdx( shadowCoord.xyz ), spDy = dFdy( shadowCoord.xyz );
       float spDet = spDx.x * spDy.y - spDx.y * spDy.x;
       vec2 spDz = abs( spDet ) > 1e-12 ? vec2( spDy.y * spDx.z - spDx.y * spDy.z, spDx.x * spDy.z - spDy.x * spDx.z ) / spDet : vec2( 0.0 );
-      shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );
-      for ( int i = 0; i < 16; i ++ ) {
+      // 1. what blocks the light near this point, and how far away it is
+      float bSum = 0.0, bN = 0.0, sUV = ${f(S.searchCm)} * uvPerCm;
+      for ( int i = 0; i < ${NB}; i ++ ) {
         float fi = float( i ) + 0.5;
-        vec2 o = spR * vec2( cos( fi * 2.3999632 ), sin( fi * 2.3999632 ) ) * sqrt( fi / 16.0 ) * spK;
-        shadow += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z + clamp( dot( o, spDz ), - 0.008, 0.008 ) );
+        vec2 o = spR * vec2( cos( fi * 2.3999632 ), sin( fi * 2.3999632 ) ) * sqrt( fi / ${NB}.0 ) * sUV;
+        float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o ) );
+        if ( d < shadowCoord.z + clamp( dot( o, spDz ), - 0.004, 0.004 ) ) { bSum += SS_LIN( d ); bN += 1.0; }
       }
-      shadow *= ( 1.0 / 17.0 );
+      if ( bN < 0.5 ) {
+        shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );
+      } else {
+        // 2. blur by how far the blocker is above the point: crisp where it touches, soft where it's high
+        float wCm = ${f(S.minCm)} + ${f(S.k)} * max( zR - bSum / bN, 0.0 );
+        float rUV = max( 0.5 * wCm * uvPerCm, 0.75 * texelSize.x );
+        shadow = 0.0;
+        for ( int i = 0; i < ${NF}; i ++ ) {
+          float fi = float( i ) + 0.5;
+          vec2 o = spR * vec2( cos( fi * 2.3999632 ), sin( fi * 2.3999632 ) ) * sqrt( fi / ${NF}.0 ) * rUV;
+          shadow += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z + clamp( dot( o, spDz ), - 0.004, 0.004 ) );
+        }
+        shadow *= ( 1.0 / ${NF}.0 );
+      }
     ` + src.slice(b);
   }
 }
@@ -289,7 +312,7 @@ export class Stage {
     const L = (this.L = Object.assign({ x: -24, y: 64, z: -20, I: 3.2, angle: 1.1, pen: 0.35 }, light));
     const spot = (this.spot = new THREE.SpotLight(L.color ?? 0xfffaf5, L.I, 0, L.angle, L.pen, 0));
     spot.position.set(L.x, L.y, L.z); spot.castShadow = true;
-    spot.shadow.mapSize.set(SMALL ? 1024 : 2048, SMALL ? 1024 : 2048);
+    spot.shadow.mapSize.set(SMALL ? 2048 : 4096, SMALL ? 2048 : 4096); // fine enough that a packet lying on the table throws a thin, crisp shadow
     spot.shadow.camera.near = 30; spot.shadow.camera.far = 140;
     spot.shadow.bias = -8e-4; spot.shadow.normalBias = SMALL ? 0.2 : 0.08;
     spot.shadow.radius = 5; spot.shadow.blurSamples = 12;

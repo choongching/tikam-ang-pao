@@ -2,6 +2,7 @@
 // (textured red paper with a seigaiha-like wave print). Painted once on the CPU as a
 // seamless tile, then laid on the ground in world units so it stays put as the view reframes.
 import * as THREE from 'three';
+import { SUN_SHADOW } from '../engine/stage.js';
 import { ctx2d, clamp, smooth } from '../engine/paint.js';
 
 const S = 1024;        // tile size in pixels
@@ -144,7 +145,12 @@ export function sunlightGobo() {
 export function applySunlight(stage, { angle = 0.62, penumbra = 0.55, boost = 1.35 } = {}) {
   const s = stage.spot;
   s.map = sunlightGobo(); s.angle = angle; s.penumbra = penumbra; s.intensity *= boost;
-  s.shadow.camera.fov = THREE.MathUtils.radToDeg(angle) * 2; s.shadow.camera.updateProjectionMatrix();
+  // the shadow map covers the cone of light (the window picture is projected through it too), and the shadow
+  // shader works out its blur in cm from these same numbers (SUN_SHADOW in stage.js)
+  s.shadow.focus = SUN_SHADOW.fov / (2 * angle);
+  s.shadow.camera.near = SUN_SHADOW.near; s.shadow.camera.far = SUN_SHADOW.far;
+  s.shadow.camera.fov = THREE.MathUtils.radToDeg(SUN_SHADOW.fov); s.shadow.camera.updateProjectionMatrix();
+  s.shadow.bias = -1.2e-4; s.shadow.normalBias = 0.02;
 }
 
 // Sun and shade: the sky lights the shade a little cooler, and the red table throws a warm red glow up
