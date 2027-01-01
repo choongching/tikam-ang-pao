@@ -152,7 +152,7 @@ Then the right packet gives a cheeky bounce, opens, and the RM1 peeks out.
 
 - **Packets:** a long packet, about 8.5 by 17.7 cm, with a bell-shaped flap. The faces bulge a little in the middle and the corners lift, like real folded paper. They sit slightly uneven, at rest and while shuffling.
 - **Print:** the goat paper-cut design is stored as vector outlines and painted to canvas, so it stays sharp up close. The gold has its own shine, separate from the red paper's soft gloss.
-- **Shadows:** each packet has three layers. A thin dark line where it touches the table, the sun's own shadow pushed a few millimetres away from the window, and a wide faint shade around it from the room's light being blocked. They're a deep warm red, the colour of the red table in shade, not grey.
+- **Shadows:** worked out every frame from each packet's real outline and height. The sun's shadow is crisp where the paper is close to the table and goes soft as a packet rises, and it only shows in the shafts of sun. A softer shade from the room's light sits under each packet everywhere, plus a tight dark seam where the paper meets the table. A lifted packet's shadow falls across the packets below it. The shade deepens the red of the table instead of turning it grey.
 - **Light:** sun through a window, with soft window-frame shadows across the table.
 - **Hover:** while you choose, the room dims a touch and a soft light falls on the packet under your pointer. After a couple of seconds with no pick, the three take turns giving a small hop, all alike, so it gives nothing away.
 - **Type:** [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) for the title, the counter and the gold buttons.

@@ -35,9 +35,11 @@ export function makeGamePacket(stage, id) {
   const S = shared();
   const root = new THREE.Group();
   const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; root.add(o); return o; };
-  mesh(S.fg, S.frontMat); mesh(S.fg, S.insideMat);
-  mesh(S.bg, S.backMat); mesh(S.bg, S.insideMat);
-  mesh(S.rim, S.rimMat);
+  // the body throws no shadow map shadow of its own: its shadow on the table is drawn from its outline (shadows.js),
+  // which stays crisp where it touches and soft where it's high. The flap still casts one when it stands open.
+  mesh(S.fg, S.frontMat, false); mesh(S.fg, S.insideMat, false);
+  mesh(S.bg, S.backMat, false); mesh(S.bg, S.insideMat, false);
+  mesh(S.rim, S.rimMat, false);
 
   const b = new Body(stage, root, { w: W, d: D, t: T, lift: 1.6, flipAxis: 'z', shadow: false });
   const SHD = makePacketShadow(stage, W, D);
@@ -63,7 +65,7 @@ export function makeGamePacket(stage, id) {
     layFlat() { FL.S.phiT = Math.PI + 0.1; }, // tipped down onto the table, a plain flat sheet (no sag), under anything sliding out
     shut() { FL.S.phiT = SHUT; },
     // the packet's shadows on the table, following where it is (call after its pose is set for the frame)
-    shadow() { SHD.update(b.p.x, b.p.y, b.a, b.y, Math.max(0.15, Math.abs(Math.cos(b.f))), 1, root.visible); },
+    shadow() { if (root.visible) b.apply(); SHD.update(root, root.visible); },
     // steps the flap; true while it moves
     step(dt) {
       const n = Math.max(1, Math.ceil(dt * 240));
