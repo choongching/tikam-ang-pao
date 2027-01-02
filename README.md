@@ -10,7 +10,7 @@ Everything on screen is drawn in the browser: the packets, the gold goat print, 
 
 **[Play it here](https://choongching.github.io/tikam-ang-pao/)** (works on phones too)
 
-**Contents:** [How to play](#how-to-play) · [The idea](#the-idea) · [A round, step by step](#a-round-step-by-step) · [The motion](#the-motion) · [The scribbles](#the-scribbles) · [The crumple](#the-crumple) · [The look](#the-look) · [Decisions along the way](#decisions-along-the-way) · [Performance](#performance) · [Run it yourself](#run-it-yourself)
+**Contents:** [How to play](#how-to-play) · [The idea](#the-idea) · [A round, step by step](#a-round-step-by-step) · [The motion](#the-motion) · [The scribbles](#the-scribbles) · [The crumple](#the-crumple) · [The look](#the-look) · [The shadows](#the-shadows) · [Decisions along the way](#decisions-along-the-way) · [Performance](#performance) · [Run it yourself](#run-it-yourself)
 
 ## How to play
 
@@ -152,10 +152,34 @@ Then the right packet gives a cheeky bounce, opens, and the RM1 peeks out.
 
 - **Packets:** a long packet, about 8.5 by 17.7 cm, with a bell-shaped flap. The faces bulge a little in the middle and the corners lift, like real folded paper. They sit slightly uneven, at rest and while shuffling.
 - **Print:** the goat paper-cut design is stored as vector outlines and painted to canvas, so it stays sharp up close. The gold has its own shine, separate from the red paper's soft gloss.
-- **Shadows:** every shadow comes from the one sun light, for the packets, the note and the scraps alike. It is crisp where something touches the table and goes softer the higher it is, the way a real window light behaves, and it only falls in the shafts of sun. Under each packet, a softer shade from the room's light and a tight seam where the paper meets the table make it sit on the table instead of hovering. The shade deepens the red of the table instead of turning it grey.
+- **Shadows:** see [The shadows](#the-shadows) below.
 - **Light:** sun through a window, with soft window-frame shadows across the table.
 - **Hover:** while you choose, the room dims a touch and a soft light falls on the packet under your pointer. After a couple of seconds with no pick, the three take turns giving a small hop, all alike, so it gives nothing away.
 - **Type:** [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display) for the title, the counter and the gold buttons.
+
+## The shadows
+
+![Before and after: three packets lifted, tipped and turning over. On the left the old shadows, on the right the new ones](docs/shadows-moving.jpg)
+
+*Old shadows on the left, new on the right: packets lifted, tipped on one edge and turning over.*
+
+Shadows are what make a paper packet look like it's sitting on a table instead of floating above it. The first version drew them as blurred rectangles stuck under each packet, with a thin dark line round the edge. It looked fine at rest, but a lifted packet threw almost no shadow, and the shapes never matched what the packet was doing. So the whole light setup was rebuilt around one rule: every shadow comes from the light.
+
+- **One sun:** a single light through the window throws every shadow: the packets, the RM1 and the marker scraps. Because they all come from the same place, they always agree.
+- **Sharp to soft:** a real window light isn't a single point, so a shadow is crisp where something touches the table and blurs the higher it goes. For every point, the shader finds what blocks the light, measures how far above the point it is, and blurs by that much (this is called contact-hardening, or PCSS).
+- **Only in the sun:** the window casts bright shafts with shade in between. A sun shadow only shows inside a shaft, because in the shade there's no sun to block.
+- **Room light:** the table is also lit by the whole room, not just the sun. Each packet blocks a little of that too, so it gets a soft shade underneath and a tight dark seam where the paper meets the table. This part is worked out from the packet's outline every frame, so it follows it as it lifts and tips.
+- **Warm shade:** shade multiplies what's underneath, so the red table goes a deeper red instead of grey.
+- **Fine detail:** the shadow map is 4096 pixels square on computers (2048 on phones), so even a packet lying flat throws a thin, clean edge.
+
+![Before and after close-up of a packet resting on the table](docs/shadows-resting.jpg)
+
+*At rest: the old hard outline on the left, the new soft shade and crisp edge on the right.*
+
+Two bugs turned up along the way:
+
+- **A packet shading itself:** when the shader looked around a tipped packet for things blocking the light, it counted the packet's own tilted surface. It now compares against the surface's own slope and only counts things clearly above it.
+- **A cut-off corner:** when a packet tipped as it started to lift in the shuffle, one corner dipped below the table and looked cut off, sitting in dark shade. A tipped packet now always rides up just enough to keep its low corner above the table.
 
 ## Decisions along the way
 
@@ -168,6 +192,7 @@ The game was built in many short rounds of playing it and changing what felt off
 - **A light, floaty note.** It moved like tissue paper. The springs were made stiffer and the drop faster and heavier.
 - **Confetti, a stamp, a mandarin orange and other props.** All out. The note rising to you is the whole celebration.
 - **The camera moving in while the packets were still moving.** It now waits for the shuffle to fully end.
+- **Painted shadows.** Blurred shapes under each packet looked flat and didn't follow the packets. Every shadow now comes from the light.
 - **Body text on the welcome screen.** Out. The title and a Start button are enough.
 - **The name.** It started as "Find the RM1", then "Where's the money?", and ended up as Tikam Ang Pao.
 
@@ -176,7 +201,7 @@ The game was built in many short rounds of playing it and changing what felt off
 - **No stalls:** every shader the game needs is built while the welcome screen is up, through the same render path the game uses, so nothing pauses mid-round to prepare.
 - **Ahead of time:** the next miss's scrap and its crumpled ball are made in an idle moment, before they're needed.
 - **No leaks:** everything a round creates is freed, so memory stays flat however long you play.
-- **Phones and slower computers:** fewer motion blur steps when frames take longer than about 24 ms.
+- **Phones and slower computers:** fewer motion blur steps when frames take longer than about 24 ms, and a lighter shadow map with fewer samples on phones.
 
 ## Run it yourself
 
